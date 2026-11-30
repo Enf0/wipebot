@@ -6,6 +6,10 @@ The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
 ## [Unreleased]
 
+### Fixed
+
+- `Agent` **A report that once failed to load works again.** Warcraft Logs sometimes answers without part of a report, such as its abilities; Wipebot kept that answer and every later question on the report failed. It now asks Warcraft Logs again instead.
+
 ## [1.14.1] - 2026-11-23
 
 ### Fixed

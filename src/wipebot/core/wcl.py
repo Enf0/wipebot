@@ -288,6 +288,22 @@ class Unreadable(WCLError, Gone):
 
 VISIBILITY = "query($code: String!) { reportData { report(code: $code) { visibility } } }"
 PARTIAL = "Warcraft Logs answered only part of the question ({said}); ask again"
+MASTER_DATA_GAP = "Warcraft Logs answered without the report's {field} this time; ask again"
+
+
+def _master_data_gap(data: Any) -> str | None:
+    """The first of a report's masterData fields (actors, abilities) that Warcraft Logs answered as null: it does so
+    now and then for a report it reads fine a moment later, and with no warning, so it mustn't be kept."""
+    found = (((data or {}).get("reportData") or {}).get("report") or {}) if isinstance(data, dict) else {}
+    master = found.get("masterData") if isinstance(found, dict) else None
+    return next((k for k, v in master.items() if v is None), None) if isinstance(master, dict) else None
+
+
+def _with_master_data(data: dict) -> dict:
+    """`data`, or WCLError when it has a masterData gap (`_master_data_gap`)."""
+    if field := _master_data_gap(data):
+        raise WCLError(MASTER_DATA_GAP.format(field=field))
+    return data
 
 
 # What a guild's best wipe keeps of its fight, for the phase it ended in and the boss's health there (pulls.wipe_text)
@@ -817,10 +833,16 @@ class WCL:
         WCLError when Warcraft Logs answers only part of it."""
         with waiting_for(SOURCE):
             if cache_for is None and not cache().frozen:
-                data = await asyncio.to_thread(self._run, query, variables, whole)
+                data = _with_master_data(await asyncio.to_thread(self._run, query, variables, whole))
             else:
-                data = await cache().fetch(cache_key("wcl", query, variables), cache_for or FOREVER,
-                                           lambda: asyncio.to_thread(self._run, query, variables, True))
+                key = cache_key("wcl", query, variables)
+
+                async def whole_answer() -> dict:
+                    return _with_master_data(await asyncio.to_thread(self._run, query, variables, True))
+                data = await cache().fetch(key, cache_for or FOREVER, whole_answer)
+                if _master_data_gap(data) and not cache().frozen:  # kept before such answers were refused
+                    data = await whole_answer()
+                    await cache().write(key, data)
         found = data.get("reportData")
         if "code" in variables and isinstance(found, dict) and "report" in found and found["report"] is None:
             raise Unreadable(variables["code"])

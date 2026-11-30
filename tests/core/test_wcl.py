@@ -9,7 +9,7 @@ import warcraft_api.http
 from warcraftlogs_cli.client import GRAPHQL_WARNINGS_KEY, WarcraftLogsClient, WarcraftLogsClientError
 
 from wipebot.core import wcl as wcl_module
-from wipebot.core.cache import Cache
+from wipebot.core.cache import Cache, cache_key
 from wipebot.core.wcl import ALIASES_PER_QUERY, END_OF_REPORT, WCL, WCL_ATTEMPTS, WCLError
 
 
@@ -103,6 +103,22 @@ async def test_a_partial_answer_is_not_kept(cache, monkeypatch):
         await w.query("query { x }", 60, encounter=1)
     assert cache.get('["wcl", "query { x }", {"encounter": 1}]') is None
     assert (await w.query("query { x }", encounter=1))["worldData"]  # uncached: served, with a warning logged
+
+
+async def test_a_report_answered_without_its_abilities_is_not_kept(cache, monkeypatch):
+    """Warcraft Logs now and then answers a report's abilities (or actors) as null, with no warning, and the same
+    query whole a moment later; kept for good, every tool on that report failed. One kept before is asked again."""
+    w = WCL()
+    gap = {"reportData": {"report": {"masterData": {"abilities": None}}}}
+    whole = {"reportData": {"report": {"masterData": {"abilities": [{"gameID": 1, "name": "Melee", "icon": ""}]}}}}
+    answering(w, monkeypatch, gap, whole, whole)
+    with pytest.raises(WCLError, match="without the report's abilities"):
+        await w.ability_table("ABCDEFGH", 60)
+    assert cache.get(cache_key("wcl", wcl_module.ABILITIES, {"code": "ABCDEFGH"})) is None
+    assert await w.ability_table("ABCDEFGH", 60) == {1: ("Melee", "")}
+    cache.put(cache_key("wcl", wcl_module.ABILITIES, {"code": "IJKLMNOP"}), gap)  # kept by an older version
+    assert await w.ability_table("IJKLMNOP", 60) == {1: ("Melee", "")}
+    assert cache.get(cache_key("wcl", wcl_module.ABILITIES, {"code": "IJKLMNOP"}))[0] == whole
 
 
 async def test_a_guild_not_found_is_asked_again_next_time(cache, monkeypatch):
