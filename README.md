@@ -4,23 +4,8 @@ Wipebot is a raid assistant for World of Warcraft®. Ask why a pull wiped, what 
 next one or how the next boss works, and it answers from the raid's [Warcraft Logs](https://www.warcraftlogs.com)
 report, the game's guides and the raid notes you give it. Code works out the numbers from the log, and an AI model
 picks what to read and explains it. Ask in Claude, ChatGPT or another assistant that takes MCP connectors, or in
-Discord, where it answers in the guild's channels and DMs and posts after each wipe. Use the free public copy, or
-run your own for your guild.
-
-## Try it
-
-A public copy runs at [wipebot.enfo.dev](https://wipebot.enfo.dev), free and best effort, for any guild:
-
-- **Claude:** **Add to Claude** on that page, then **Continue** and sign in with Warcraft Logs.
-- **ChatGPT and others:** add `https://wipebot.enfo.dev/mcp` as a custom MCP server and sign in with Warcraft Logs.
-- **Discord:** **Add to Discord** on that page, then an admin runs `/wipebot setup` and adds the server's AI key
-  (sign in with OpenRouter, or paste an OpenRouter or Anthropic key): the server's answers run on it. Then DM or
-  mention the bot.
-
-Every guild shares the public copy, and Warcraft Logs lets it read only so much each hour: when that's used up,
-questions that need new data wait for the next hour. One person gets only a part of each hour's share, so a single
-long night can't use it up for everyone; past it, the copy says when to ask again. Signed in with Warcraft Logs, your
-questions use your own allowance first. For your guild alone, run your own copy ([Setup](#setup)).
+Discord, where it answers in the guild's channels and DMs and posts after each wipe. Run your own copy for your
+guild ([Setup](#setup)).
 
 ## What you can ask
 
